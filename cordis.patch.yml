@@ -1,0 +1,7 @@
+# Register the Bohrium model-gateway provider (id: `codingplan`) without
+# changing the profile's default model. The plugin reuses the machine's
+# existing Bohrium sign-in (SciX WebView or browser) and reveals a gateway
+# API key from https://coding-plan.dp.tech; no separate login flow is started.
+- insert:
+    - id: dsh-content-Bohrium
+      name: dsh-content-Bohrium
