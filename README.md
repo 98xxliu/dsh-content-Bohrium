@@ -7,7 +7,7 @@
 
 把本机已登录的 **Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
 注册 provider `codingplan`（显示名「Bohrium」），按账号的光子（photons）或套餐额度调用模型，
-并在 **设置 → Bohrium** 提供可视化面板。
+并在 **设置 → Bohrium** 提供可视化面板；模型选择器旁显示光子余额，每条回复的「用量」旁显示本轮消耗的光子。
 
 <img src="assets/icon.png" alt="Bohrium" width="96">
 
@@ -55,6 +55,18 @@
   新会话未手动选模型时也会正确显示。
 - 读取 `GET /plugins/dsh-content-Bohrium/balance`：短缓存地查询当前账号的 portal `overview`，
   只返回光子/余额等公开字段，不返回 token 或完整 Key；切换/增删账号后缓存立即失效。
+
+## 本轮光子消耗
+
+- 每条助手回复底栏的「用量 N tok」旁边显示 **Bohrium · 本轮消耗 X 光子**（通过
+  `conversation.chat.assistant-actions` 槽位注册，和 workbuddy 的「本轮消耗 N 积分」同一位置）。
+- 计算方式：adapter 在每次模型调用的 `usage` 事件上补 `bohriumPhotons` / `bohriumCostCny`，
+  按 Bohrium 门户模型价目（`GET /portal-api/models`，元 / 百万 token；支持
+  `min_input_tokens` / `max_input_tokens` 分段档位）分别计算未缓存输入、缓存读、缓存写和输出，
+  再按 1 元 = 100 光子折算。与门户「调用明细」的 `amount` 对齐（amount × 100 = 光子）。
+- 同一次回复里的多个模型步骤会按 turn 汇总；请求中断或拿不到价格时，该轮不显示或标注
+  「本轮已报」，不会猜测数字。旧会话里没有该字段的回复不会补显示。
+- 价目表缓存 10 分钟；价格请求失败不影响模型调用，只是不显示本轮光子。
 
 ## 换 Key 与拉模型
 
