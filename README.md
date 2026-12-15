@@ -45,6 +45,16 @@
 - 支持图片的模型按 DSH 标准预算（20 MiB 请求体 / 4 MiB 像素 / 1 MiB 单图）发送图片；修复此前因 profile 缺少图片预算而报 `Image request width must be a positive integer.` 的问题。
 - 模型调用错误统一中文化（凭据失效、额度不足、限流、超时、网络失败、上下文超限、图片尺寸无效等），设置页与对话里的报错都显示中文。
 
+## 模型选择器旁的余额读数
+
+- 当当前会话选中的模型属于本插件（provider `codingplan` / 分组「Bohrium」）时，输入框的
+  模型选择器左侧显示一行余额读数，形如 **玻尔光子 · 20,556**（与 workbuddy 插件的读数位置一致，
+  通过 `conversation.input.right` 槽位注册）。
+- 读数每 60 秒刷新一次，鼠标悬停显示光子数与账户余额；未登录时显示「玻尔光子 · 未登录」。
+- 订阅当前会话的模型选择，只有使用 Bohrium 模型时才出现；默认模型 Provider 由模型目录决定，
+  新会话未手动选模型时也会正确显示。
+- 读取 `GET /plugins/dsh-content-Bohrium/balance`：短缓存地查询当前账号的 portal `overview`，
+  只返回光子/余额等公开字段，不返回 token 或完整 Key；切换/增删账号后缓存立即失效。
 
 ## 换 Key 与拉模型
 
@@ -60,6 +70,7 @@
 
 ```
 GET  /plugins/dsh-content-Bohrium/status          状态（脱敏：账号池、Key 元数据、模型、设置）
+GET  /plugins/dsh-content-Bohrium/balance         模型选择器旁的玻尔光子余额读数（轻量接口）
 POST /plugins/dsh-content-Bohrium/refresh         重新 reveal Key + 拉模型
 GET  /plugins/dsh-content-Bohrium/login           网页登录页（内嵌 platform.bohrium.com）
 POST /plugins/dsh-content-Bohrium/login           { token } 校验并加入账号池

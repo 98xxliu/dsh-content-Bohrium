@@ -1,8 +1,8 @@
 {
   "name": "dsh-content-Bohrium",
   "displayName": "dsh-content-Bohrium",
-  "version": "0.5.1",
-  "description": "非官方插件（与 Bohrium/SciX/DeepSeek 官方无关）。把 Bohrium 模型网关接入 DeepSeek Harness：账号池支持 SciX 桌面端登录/网页扫码登录、多账号切换、失败自动换号与退出登录；按账号光子/套餐额度调用模型；逐模型可启停、开关图片输入、设置默认推理强度；报错中文化，设置页提供可视化账号与模型面板。",
+  "version": "0.6.0",
+  "description": "非官方插件（与 Bohrium/SciX/DeepSeek 官方无关）。把 Bohrium 模型网关接入 DeepSeek Harness：账号池支持 SciX 桌面端登录/网页扫码登录、多账号切换、失败自动换号与退出登录；按账号光子/套餐额度调用模型；模型选择器旁显示玻尔光子余额；逐模型可启停、开关图片输入、设置默认推理强度；报错中文化，设置页提供可视化账号与模型面板。",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
