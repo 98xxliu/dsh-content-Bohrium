@@ -1,5 +1,10 @@
 # dsh-content-Bohrium
 
+> **非官方插件 · Unofficial plugin**
+> 本项目是社区第三方插件，与 Bohrium（深势科技）、SciX、DeepSeek（深度求索）官方均无关联，
+> 未获其授权、认可或背书。插件通过本机已有的 Bohrium 登录态和非公开接口读取额度、换取模型网关
+> Key 并调用模型，相关接口随时可能变更或失效；请自行评估账号与额度风险。
+
 把本机已登录的 **Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
 注册 provider `codingplan`（显示名「Bohrium」），按账号的光子（photons）或套餐额度调用模型，
 并在 **设置 → Bohrium** 提供可视化面板。
