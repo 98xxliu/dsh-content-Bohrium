@@ -7,7 +7,8 @@
 
 把本机已登录的 **Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
 注册 provider `codingplan`（显示名「Bohrium」），按账号的光子（photons）或套餐额度调用模型，
-并在 **设置 → Bohrium** 提供可视化面板；模型选择器旁显示光子余额，每条回复的「用量」旁显示本轮消耗的光子。
+并在 **设置 → Bohrium** 提供可视化面板；模型选择器旁显示光子余额（点击弹出账号余额面板），
+每条回复的「用量」旁显示本轮消耗的光子；模型选择器里显示按目录价折算的倍率。
 
 <img src="assets/icon.png" alt="Bohrium" width="96">
 
@@ -56,6 +57,29 @@
 - 读取 `GET /plugins/dsh-content-Bohrium/balance`：短缓存地查询当前账号的 portal `overview`，
   只返回光子/余额等公开字段，不返回 token 或完整 Key；切换/增删账号后缓存立即失效。
 
+## 余额弹出面板
+
+- 点击模型选择器旁的「玻尔光子 · N」读数，弹出账号面板（`div[role="dialog"]`）：
+  - 标题「Bohrium 光子」；
+  - 账号表：每行显示账号名、账号 ID、当前账号的「当前选用」、该项光子余额；
+  - 右上角「⟳ 刷新」强制重新读取账号池所有账号的 portal `overview`；
+  - 右上角「⚙ 设置」直接打开 **设置 → Bohrium**；
+  - 底部显示「最近刷新 HH:MM」；
+  - 点击非当前账号的行可切换当前账号（调用 `account/switch`），切换后自动刷新账号余额。
+- 数据来自 `GET/POST /plugins/dsh-content-Bohrium/balance/accounts`：按账号池逐个查 `overview`，
+  POST 强制刷新并覆盖 15 秒缓存；只返回脱敏字段。
+
+## 模型选择器倍率与标签
+
+- 模型选择器的每个模型行显示 `· x<倍率>`：倍率 = 该模型首档未缓存输入价 ÷
+  DeepSeek V4.1 Flash 1214 的首档输入价（基准 x1.00）；鼠标悬停显示输入/输出/缓存读单价和档位数。
+- 倍率与价格来自 `GET /plugins/dsh-content-Bohrium/models/meta`（门户 `portal-api/models`，缓存 10 分钟）。
+- 标签（彩色胶囊）只在 Bohrium 门户实际给出促销字段时显示，支持 `tags` / `promos` 以及
+  `限时免费` / `夜间折扣` / `订阅优先` 布尔字段；**当前门户只给价格，没有这些字段，所以现在不会出现
+  夜间折扣或订阅优先标签**，插件不会按时间或猜测补造。
+- 模型标签使用宿主的 `conversation.input.model.label` 单槽位（priority `-110`，比 WorkBuddy 的 `-105` 更靠前）。
+  对非 Bohrium 模型，会把渲染转交给原本胜出的标签组件（如 WorkBuddy），因此 WorkBuddy 的倍率/促销标签仍然正常显示。
+
 ## 本轮光子消耗
 
 - 每条助手回复底栏的「用量 N tok」旁边显示 **Bohrium · 本轮消耗 X 光子**（通过
@@ -83,6 +107,9 @@
 ```
 GET  /plugins/dsh-content-Bohrium/status          状态（脱敏：账号池、Key 元数据、模型、设置）
 GET  /plugins/dsh-content-Bohrium/balance         模型选择器旁的玻尔光子余额读数（轻量接口）
+GET  /plugins/dsh-content-Bohrium/balance/accounts 账号池每个账号的光子余额（弹出面板）
+POST /plugins/dsh-content-Bohrium/balance/accounts 强制刷新账号池余额
+GET  /plugins/dsh-content-Bohrium/models/meta      模型倍率与上游标签元数据
 POST /plugins/dsh-content-Bohrium/refresh         重新 reveal Key + 拉模型
 GET  /plugins/dsh-content-Bohrium/login           网页登录页（内嵌 platform.bohrium.com）
 POST /plugins/dsh-content-Bohrium/login           { token } 校验并加入账号池
@@ -143,6 +170,18 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 在 设置 → Bohrium 查看账号池/额度/模型；在模型选择器里选「Bohrium」分组下的模型
 （如 `deepseek-v4.1-flash-1214`、`glm-5.4`、`kimi-k3`、`qwen4-max` 等）。
 可在 设置 → 模型 里把 `codingplan / <model>` 设为默认。
+
+## 版本更新记录
+
+完整记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+- **0.8.0**：余额读数点击弹出账号面板（账号池余额、刷新、设置跳转、点击切换账号）；模型选择器显示倍率与上游促销标签（Bohrium 当前无夜间/订阅优先字段，不虚构）。
+- **0.7.0**：每条回复的「用量」旁显示本轮消耗光子。
+- **0.6.0**：模型选择器旁显示光子余额；报错中文化；默认推理 `high`；修复图片请求预算。
+- **0.5.1**：标注非官方插件。
+- **0.5.0**：插件改名 `dsh-content-Bohrium`。
+- **0.4.0**：账号池、多账号切换/自动换号、逐模型设置。
+- **0.3.0**：初版。
 
 ## 排障
 

@@ -1,0 +1,51 @@
+# Changelog
+
+## 0.8.0 — 2026-12-16
+
+- 点击模型选择器旁的「玻尔光子 · N」读数弹出账号面板：
+  - 列出账号池每个账号的光子余额，当前账号标绿点与「当前选用」；
+  - 面板内「刷新」强制重新拉取各账号的 portal `overview`；
+  - 「设置」直接跳到 设置 → Bohrium；
+  - 点击非当前账号的行可切换当前账号。
+- 新增 `GET/POST /plugins/dsh-content-Bohrium/balance/accounts`（按账号池返回光子余额，POST 强制刷新）。
+- 模型选择器里显示倍率：
+  - 倍率 = 模型首档未缓存输入价 ÷ DeepSeek V4.1 Flash 1214 的首档输入价（x1.00）；
+  - 价格/缓存/档位数放在悬停提示里；`GET /plugins/dsh-content-Bohrium/models/meta` 提供数据。
+- 模型选择器支持后端给出的促销标签（`限时免费` / `夜间折扣` / `订阅优先` 等）渲染为彩色胶囊。
+  - ⚠️ 截至 0.8.0，Bohrium 门户 `/portal-api/models` 只提供价格与协议，没有夜间折扣、订阅优先或任何促销字段；
+    插件不会按时间或猜测补造这些标签，只有上游实际给出时才显示。
+- 模型标签占用了宿主的 `conversation.input.model.label` 单槽位，但对非 Bohrium 模型会转交给原来胜出的标签组件
+  （例如 WorkBuddy 的倍率/促销标签），不会覆盖其它插件的显示。
+
+## 0.7.0 — 2026-12-16
+
+- 每条助手回复底栏的「用量 N tok」旁显示 `Bohrium · 本轮消耗 X 光子`；按门户模型价目表计算
+  （未缓存输入 / 缓存读 / 缓存写 / 输出；1 元 = 100 光子），多步骤按 turn 汇总。
+- 修复 DSH 的 `prepareCall` 冻结快照路径绕过子类 `stream()` 的问题，默认推理、账号池换号和光子折算改挂 `streamWithSnapshot`。
+- 光子成本随 usage 写入会话日志，刷新后仍可见。
+
+## 0.6.0 — 2026-12-16
+
+- 模型选择器左侧显示玻尔光子余额（`conversation.input.right` 槽位，60 秒刷新）。
+- 修复图片请求因缺少 `maxRequestImageBytes` / `requestImagePixelBudget` / `requestImageMaxBytes` 而报
+  `Image request width must be a positive integer.` 的问题。
+- 模型调用报错中文化（凭据失效、额度不足、限流、超时、网络失败、上下文超限、图片尺寸无效等）。
+- 默认推理强度：模型支持 `high` 时默认按 `high` 生效。
+
+## 0.5.1 — 2026-12-16
+
+- 在仓库描述、README、package.json 与市场条目中标注「非官方插件」。
+
+## 0.5.0 — 2026-12-16
+
+- 插件改名 `dsh-content-Bohrium`；旧设置文件名 `dsh-connect-coding-plan.json` 保留以兼容已有配置。
+
+## 0.4.0 — 2026-12-16
+
+- 账号池：SciX 桌面端登录、网页扫码登录、多账号切换、失败自动换号、删除账号 / 退出登录。
+- 逐模型设置：启用开关、图片输入开关、默认推理强度。
+- 设置页可视化面板；宿主路由与持久化设置。
+
+## 0.3.0 — 2026-12-16
+
+- 初版：接入 Bohrium Coding Plan 门户，自动 reveal 网关 Key、拉取模型目录并注册 provider `codingplan`。
