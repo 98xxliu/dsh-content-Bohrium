@@ -8,7 +8,7 @@
 把本机已登录的 **玻尔Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
 注册 provider `codingplan`（显示名「玻尔Bohrium」），按账号的光子（photons）或套餐额度调用模型，
 并在 **设置 → 玻尔Bohrium** 提供可视化面板；模型选择器旁显示光子余额（点击弹出账号余额面板），
-每条回复的「用量」旁显示本轮消耗的光子；模型选择器里显示按目录价折算的倍率。
+每条回复的「用量」旁显示本轮消耗的光子；模型选择器里显示官方的消耗倍率。
 
 <img src="assets/icon.png" alt="Bohrium" width="96">
 
@@ -71,14 +71,21 @@
 
 ## 模型选择器倍率与标签
 
-- 模型选择器的每个模型行显示 `· x<倍率>`：倍率 = 该模型首档未缓存输入价 ÷
-  DeepSeek V4.1 Flash 1214 的首档输入价（基准 x1.00）；鼠标悬停显示输入/输出/缓存读单价和档位数。
-- 倍率与价格来自 `GET /plugins/dsh-content-Bohrium/models/meta`（门户 `portal-api/models`，缓存 10 分钟）。
-- 标签（彩色胶囊）只在玻尔Bohrium 门户实际给出促销字段时显示，支持 `tags` / `promos` 以及
-  `限时免费` / `夜间折扣` / `订阅优先` 布尔字段；**当前门户只给价格，没有这些字段，所以现在不会出现
-  夜间折扣或订阅优先标签**，插件不会按时间或猜测补造。
+- 模型选择器的每个模型行显示 `· x<倍率>`，**倍率直接取玻尔Bohrium 官方 Agent 模型目录的
+  `usageMultiplier`**（`https://sb-cloud.bohrium.com/api/v1/models?tag=shrimp-brain-v2`，
+  用当前账号的 Bearer token 请求，缓存 10 分钟），和官方 App 的「消耗速度」一致：
+  DeepSeek V4.1 Flash 1214 为 0.11x、DeepSeek V4 Pro 为 0.5x、GLM-5.3-Flash 为 0.27x、
+  GLM-5.4 为 2.48x、Qwen4-Max 为 1.26x、Kimi K3 / Kimi K3.1 Pro 为 2.0x。
+- 官方目录里没有的模型（如 DeepSeek V4.1 Flash 1017、Step-5 等）不显示倍率；
+  插件**不再**用门户价格自行折算倍率，避免和官方数字对不上。
+- 官方目录 id 与门户 id 不同时按别名/名称映射：`dsflash-high` → `deepseek-v4.1-flash-1214`、
+  `dspro-high` → `deepseek-v4-pro-0813`、`glm-5.3f` → `glm-5.3-flash`；其余按 id 或显示名匹配。
+- 鼠标悬停仍显示门户的输入/输出/缓存读单价与档位数（来自 `portal-api/models`，仅作参考价目）。
+- 标签（彩色胶囊）来自官方目录的 `presentation.badge`（如 `上新 · 限时折扣`、`限时折扣`）以及门户实际给出的字段；
+  官方当前没有给夜间折扣或订阅优先的标记，插件不会按时间或猜测补造。
 - 模型标签使用宿主的 `conversation.input.model.label` 单槽位（priority `-110`，比 WorkBuddy 的 `-105` 更靠前）。
   对非玻尔Bohrium 模型，会把渲染转交给原本胜出的标签组件（如 WorkBuddy），因此 WorkBuddy 的倍率/促销标签仍然正常显示。
+- 数据接口：`GET /plugins/dsh-content-Bohrium/models/meta`；`official` 字段会返回官方目录的加载状态、错误与来源 URL。
 
 ## 本轮光子消耗
 
@@ -160,6 +167,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
     # apiKey: cpa_xxx              # 直接给网关 Key，跳过门户 reveal
     # portalToken: eyJ...           # 直接给玻尔Bohrium 平台 token
     # keyId: 0123456789abcdef0123456789abcdef
+    # brainCloudUrl: https://sb-cloud.bohrium.com   # 官方模型目录（倍率来源）
     preferPlanKey: false
     refreshIntervalMinutes: 30
     advertiseReasoning: true
@@ -175,6 +183,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **0.8.3**：模型选择器的倍率改用玻尔Bohrium 官方模型目录的 `usageMultiplier`（DeepSeek V4.1 Flash 1214 = 0.11x 等），修复与官方数字对不上的问题；官方目录没有的模型不显示倍率；官方 `badge` 显示为标签。
 - **0.8.2**：修复插件更新/热更新后模型选择器里「玻尔Bohrium」分组消失、「请选择模型」的问题（模型目录加载完成后主动广播 `llm/adapters-updated`）。
 - **0.8.1**：插件显示名改为「玻尔Bohrium」（设置导航、模型选择器分组、面板标题），描述开头加「玻尔Bohrium」；旧账号标签同步迁移。
 - **0.8.0**：余额读数点击弹出账号面板（账号池余额、刷新、设置跳转、点击切换账号）；模型选择器显示倍率与上游促销标签（玻尔Bohrium 当前无夜间/订阅优先字段，不虚构）。

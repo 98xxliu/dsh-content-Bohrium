@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.3 — 2026-12-16
+
+- 修复模型选择器的消耗倍率与官方对不上的问题：倍率改为直接读取玻尔Bohrium 官方 Agent 模型目录
+  `https://sb-cloud.bohrium.com/api/v1/models?tag=shrimp-brain-v2` 的 `presentation.usageMultiplier`。
+  - 官方数值：DeepSeek V4.1 Flash 1214 = 0.11x、DeepSeek V4 Pro = 0.5x、GLM-5.3-Flash = 0.27x、
+    GLM-5.4 = 2.48x、Qwen4-Max = 1.26x、Kimi K3 / Kimi K3.1 Pro = 2.0x。
+  - 官方目录没有的模型不再显示倍率；取消原先「相对 DeepSeek V4.1 Flash 1214 输入价折算」的错误算法。
+  - 官方目录的 `presentation.badge`（如 `上新 · 限时折扣`、`限时折扣`）显示为彩色标签。
+  - 新增配置项 `brainCloudUrl`（默认 `https://sb-cloud.bohrium.com`）。
+
 ## 0.8.2 — 2026-12-16
 
 - 修复插件热更新或更新后，模型选择器里「玻尔Bohrium」分组消失、触发「请选择模型」的问题：
