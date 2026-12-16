@@ -1,13 +1,13 @@
-# dsh-content-Bohrium
+# 玻尔Bohrium（dsh-content-Bohrium）
 
 > **非官方插件 · Unofficial plugin**
-> 本项目是社区第三方插件，与 Bohrium（深势科技）、SciX、DeepSeek（深度求索）官方均无关联，
-> 未获其授权、认可或背书。插件通过本机已有的 Bohrium 登录态和非公开接口读取额度、换取模型网关
+> 本项目是社区第三方插件，与玻尔Bohrium（Bohrium，深势科技）、SciX、DeepSeek（深度求索）官方均无关联，
+> 未获其授权、认可或背书。插件通过本机已有的玻尔Bohrium 登录态和非公开接口读取额度、换取模型网关
 > Key 并调用模型，相关接口随时可能变更或失效；请自行评估账号与额度风险。
 
-把本机已登录的 **Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
-注册 provider `codingplan`（显示名「Bohrium」），按账号的光子（photons）或套餐额度调用模型，
-并在 **设置 → Bohrium** 提供可视化面板；模型选择器旁显示光子余额（点击弹出账号余额面板），
+把本机已登录的 **玻尔Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
+注册 provider `codingplan`（显示名「玻尔Bohrium」），按账号的光子（photons）或套餐额度调用模型，
+并在 **设置 → 玻尔Bohrium** 提供可视化面板；模型选择器旁显示光子余额（点击弹出账号余额面板），
 每条回复的「用量」旁显示本轮消耗的光子；模型选择器里显示按目录价折算的倍率。
 
 <img src="assets/icon.png" alt="Bohrium" width="96">
@@ -19,16 +19,16 @@
 - **本地桌面端优先**：启动时自动读取 SciX 桌面端 WebView 里已登录的 Bohrium token
   （`scix-auth:prod` JWT），作为账号加入池中。
 - **网页扫码登录**：面板里「网页扫码登录 / 添加账号」弹出内嵌的
-  `https://platform.bohrium.com/login`（Bohrium App 扫码），平台 `postMessage` 回来的 token
+  `https://platform.bohrium.com/login`（玻尔Bohrium App 扫码），平台 `postMessage` 回来的 token
   经 `overview` 校验后作为账号加入池中；同一用户重复登录只更新 token 与有效期。
-- 每个账号显示 **用户名**（`Bohrium 用户 <userId>`）、**登录有效期**（JWT `exp`）、来源。
+- 每个账号显示 **用户名**（`玻尔Bohrium 用户 <userId>`）、**登录有效期**（JWT `exp`）、来源。
 - **多账号切换**：账号列表的单选按钮切换当前账号；Key 按账号分别 reveal 与缓存。
 - **账号池自动换号**（`autoSwitchAccounts`，默认开）：
   - reveal Key / 列模型失败时自动尝试池中下一个账号，成功的账号成为当前账号；
   - 流式调用时先缓冲事件，若在产生任何输出前以错误 finish 失败（额度不足/限流/凭据失效/上游错误），
     自动换下一个账号重试；已经输出后不再换号。每个账号最多试一次。
 - **删除账号**：逐账号「删除」，或「退出登录」清空全部账号与保存的 token；删除后
-  模型目录清空、模型选择器里的 provider（Bohrium 分组）同步消失，调用被拒绝；
+  模型目录清空、模型选择器里的 provider（玻尔Bohrium 分组）同步消失，调用被拒绝；
   重新点「网页扫码登录」扫码即可恢复。
 - 退出后若本机 SciX 仍登录着，可点「使用本机 SciX 桌面端登录」恢复。
 
@@ -48,11 +48,11 @@
 
 ## 模型选择器旁的余额读数
 
-- 当当前会话选中的模型属于本插件（provider `codingplan` / 分组「Bohrium」）时，输入框的
+- 当当前会话选中的模型属于本插件（provider `codingplan` / 分组「玻尔Bohrium」）时，输入框的
   模型选择器左侧显示一行余额读数，形如 **玻尔光子 · 20,556**（与 workbuddy 插件的读数位置一致，
   通过 `conversation.input.right` 槽位注册）。
 - 读数每 60 秒刷新一次，鼠标悬停显示光子数与账户余额；未登录时显示「玻尔光子 · 未登录」。
-- 订阅当前会话的模型选择，只有使用 Bohrium 模型时才出现；默认模型 Provider 由模型目录决定，
+- 订阅当前会话的模型选择，只有使用玻尔Bohrium 模型时才出现；默认模型 Provider 由模型目录决定，
   新会话未手动选模型时也会正确显示。
 - 读取 `GET /plugins/dsh-content-Bohrium/balance`：短缓存地查询当前账号的 portal `overview`，
   只返回光子/余额等公开字段，不返回 token 或完整 Key；切换/增删账号后缓存立即失效。
@@ -60,10 +60,10 @@
 ## 余额弹出面板
 
 - 点击模型选择器旁的「玻尔光子 · N」读数，弹出账号面板（`div[role="dialog"]`）：
-  - 标题「Bohrium 光子」；
+  - 标题「玻尔Bohrium 光子」；
   - 账号表：每行显示账号名、账号 ID、当前账号的「当前选用」、该项光子余额；
   - 右上角「⟳ 刷新」强制重新读取账号池所有账号的 portal `overview`；
-  - 右上角「⚙ 设置」直接打开 **设置 → Bohrium**；
+  - 右上角「⚙ 设置」直接打开 **设置 → 玻尔Bohrium**；
   - 底部显示「最近刷新 HH:MM」；
   - 点击非当前账号的行可切换当前账号（调用 `account/switch`），切换后自动刷新账号余额。
 - 数据来自 `GET/POST /plugins/dsh-content-Bohrium/balance/accounts`：按账号池逐个查 `overview`，
@@ -74,18 +74,18 @@
 - 模型选择器的每个模型行显示 `· x<倍率>`：倍率 = 该模型首档未缓存输入价 ÷
   DeepSeek V4.1 Flash 1214 的首档输入价（基准 x1.00）；鼠标悬停显示输入/输出/缓存读单价和档位数。
 - 倍率与价格来自 `GET /plugins/dsh-content-Bohrium/models/meta`（门户 `portal-api/models`，缓存 10 分钟）。
-- 标签（彩色胶囊）只在 Bohrium 门户实际给出促销字段时显示，支持 `tags` / `promos` 以及
+- 标签（彩色胶囊）只在玻尔Bohrium 门户实际给出促销字段时显示，支持 `tags` / `promos` 以及
   `限时免费` / `夜间折扣` / `订阅优先` 布尔字段；**当前门户只给价格，没有这些字段，所以现在不会出现
   夜间折扣或订阅优先标签**，插件不会按时间或猜测补造。
 - 模型标签使用宿主的 `conversation.input.model.label` 单槽位（priority `-110`，比 WorkBuddy 的 `-105` 更靠前）。
-  对非 Bohrium 模型，会把渲染转交给原本胜出的标签组件（如 WorkBuddy），因此 WorkBuddy 的倍率/促销标签仍然正常显示。
+  对非玻尔Bohrium 模型，会把渲染转交给原本胜出的标签组件（如 WorkBuddy），因此 WorkBuddy 的倍率/促销标签仍然正常显示。
 
 ## 本轮光子消耗
 
-- 每条助手回复底栏的「用量 N tok」旁边显示 **Bohrium · 本轮消耗 X 光子**（通过
+- 每条助手回复底栏的「用量 N tok」旁边显示 **玻尔Bohrium · 本轮消耗 X 光子**（通过
   `conversation.chat.assistant-actions` 槽位注册，和 workbuddy 的「本轮消耗 N 积分」同一位置）。
 - 计算方式：adapter 在每次模型调用的 `usage` 事件上补 `bohriumPhotons` / `bohriumCostCny`，
-  按 Bohrium 门户模型价目（`GET /portal-api/models`，元 / 百万 token；支持
+  按玻尔Bohrium 门户模型价目（`GET /portal-api/models`，元 / 百万 token；支持
   `min_input_tokens` / `max_input_tokens` 分段档位）分别计算未缓存输入、缓存读、缓存写和输出，
   再按 1 元 = 100 光子折算。与门户「调用明细」的 `amount` 对齐（amount × 100 = 光子）。
 - 同一次回复里的多个模型步骤会按 turn 汇总；请求中断或拿不到价格时，该轮不显示或标注
@@ -123,7 +123,7 @@ POST /plugins/dsh-content-Bohrium/models/settings { id, images?, defaultReasonin
 ```
 
 所有 POST 做同源校验；`status` 不返回完整 Key、token 或密码。浏览器半边 `lib/client.js`
-注册 `settings.section`（id `codingplan`，label「Bohrium」），读取上述路由渲染面板。
+注册 `settings.section`（id `codingplan`，label「玻尔Bohrium」），读取上述路由渲染面板。
 
 ## 设置文件
 
@@ -131,7 +131,7 @@ POST /plugins/dsh-content-Bohrium/models/settings { id, images?, defaultReasonin
 
 ```json
 {
-  "accounts": [{ "id": "1234567", "label": "Bohrium 用户 1234567", "token": "...", "source": "web-login", "addedAt": 0, "expiresAt": 1900000000000 }],
+  "accounts": [{ "id": "1234567", "label": "玻尔Bohrium 用户 1234567", "token": "...", "source": "web-login", "addedAt": 0, "expiresAt": 1900000000000 }],
   "activeAccountId": "1234567",
   "autoSwitchAccounts": true,
   "loggedOut": false,
@@ -158,7 +158,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
   name: dsh-content-Bohrium
   config:
     # apiKey: cpa_xxx              # 直接给网关 Key，跳过门户 reveal
-    # portalToken: eyJ...           # 直接给 Bohrium 平台 token
+    # portalToken: eyJ...           # 直接给玻尔Bohrium 平台 token
     # keyId: 0123456789abcdef0123456789abcdef
     preferPlanKey: false
     refreshIntervalMinutes: 30
@@ -167,7 +167,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 
 ## 使用
 
-在 设置 → Bohrium 查看账号池/额度/模型；在模型选择器里选「Bohrium」分组下的模型
+在 设置 → 玻尔Bohrium 查看账号池/额度/模型；在模型选择器里选「玻尔Bohrium」分组下的模型
 （如 `deepseek-v4.1-flash-1214`、`glm-5.4`、`kimi-k3`、`qwen4-max` 等）。
 可在 设置 → 模型 里把 `codingplan / <model>` 设为默认。
 
@@ -175,7 +175,8 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-- **0.8.0**：余额读数点击弹出账号面板（账号池余额、刷新、设置跳转、点击切换账号）；模型选择器显示倍率与上游促销标签（Bohrium 当前无夜间/订阅优先字段，不虚构）。
+- **0.8.1**：插件显示名改为「玻尔Bohrium」（设置导航、模型选择器分组、面板标题），描述开头加「玻尔Bohrium」；旧账号标签同步迁移。
+- **0.8.0**：余额读数点击弹出账号面板（账号池余额、刷新、设置跳转、点击切换账号）；模型选择器显示倍率与上游促销标签（玻尔Bohrium 当前无夜间/订阅优先字段，不虚构）。
 - **0.7.0**：每条回复的「用量」旁显示本轮消耗光子。
 - **0.6.0**：模型选择器旁显示光子余额；报错中文化；默认推理 `high`；修复图片请求预算。
 - **0.5.1**：标注非官方插件。
