@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 — 2026-12-16
+
+- 默认传输从「API Key 网关」改为「玻尔Bohrium 网页会话」（`webSession: true`），用网页登录 token 调用
+  `https://sb-cloud.bohrium.com/api/v1/chat` + `GET /api/v1/chat/stream?workflowId=...`（SSE），按账号光子扣费。
+  - 支持 `reasoning-delta` / `text-delta` 流式输出、`span-end` token 用量、`done` 结束与中文错误映射；
+  - 账号池自动换号在产生任何可见输出前失败时生效；
+  - 用量事件继续补 `bohriumPhotons` / `bohriumCostCny`，本轮光子显示保持不变。
+- 模型目录改为官方模型目录（`GET /api/v1/models?tag=shrimp-brain-v2`）里的 7 个可见对话模型：
+  DeepSeek V4.1 Flash 1214、DeepSeek V4 Pro、Kimi K3、Kimi K3.1 Pro、GLM-5.3-Flash、GLM-5.4、Qwen4-Max；
+  保持原有模型 id 映射，不再依赖 API Key 网关列模型。
+- 设置页文案与「调用凭据」卡片按传输模式切换；网页会话模式隐藏 API Key 卡片，底部显示网页会话地址。
+- 已知限制：网页会话模式目前只支持纯文本（不暴露图片输入），也不支持把 DSH 工具调用传给网页 Agent。
+- 需要旧的 API Key 网关时可在插件配置里设 `webSession: false`（模型目录、Key reveal、OpenAI Chat Completions 与之前一致）。
+
 ## 0.8.3 — 2026-12-16
 
 - 修复模型选择器的消耗倍率与官方对不上的问题：倍率改为直接读取玻尔Bohrium 官方 Agent 模型目录

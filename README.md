@@ -2,11 +2,11 @@
 
 > **非官方插件 · Unofficial plugin**
 > 本项目是社区第三方插件，与玻尔Bohrium（Bohrium，深势科技）、SciX、DeepSeek（深度求索）官方均无关联，
-> 未获其授权、认可或背书。插件通过本机已有的玻尔Bohrium 登录态和非公开接口读取额度、换取模型网关
-> Key 并调用模型，相关接口随时可能变更或失效；请自行评估账号与额度风险。
+> 未获其授权、认可或背书。插件通过本机已有的玻尔Bohrium 登录态调用官方网页会话接口读取额度、调用模型，
+> 相关接口随时可能变更或失效；请自行评估账号与额度风险。
 
-把本机已登录的 **玻尔Bohrium 模型网关 / Coding Plan** 账号接进 DeepSeek Harness (DSH)：
-注册 provider `codingplan`（显示名「玻尔Bohrium」），按账号的光子（photons）或套餐额度调用模型，
+把本机已登录的 **玻尔Bohrium 账号**接进 DeepSeek Harness (DSH)：
+注册 provider `codingplan`（显示名「玻尔Bohrium」），默认通过 **www.bohrium.com 网页会话**（`sb-cloud`）调用模型并消耗账号光子，
 并在 **设置 → 玻尔Bohrium** 提供可视化面板；模型选择器旁显示光子余额（点击弹出账号余额面板），
 每条回复的「用量」旁显示本轮消耗的光子；模型选择器里显示官方的消耗倍率。
 
@@ -38,13 +38,34 @@
 
 - **启用勾选**：取消勾选后从 provider 的 `listModels` 移除（模型选择器立即刷新、不再可选），
   直接调用也被 adapter 拒绝；写入 `disabledModelIds`。
-- **图片输入**（仅声明支持图片的模型）：取消勾选把该模型 `input` 收窄为 `["text"]`，
-  图片会在发送前被拦截；写入 `modelSettings.<id>.images = false`。
+- **图片输入**（仅声明支持图片的模型；`webSession: true` 网页会话模式目前不提供图片输入，模型 input 固定为 `["text"]`）：
+  取消勾选把该模型 `input` 收窄为 `["text"]`，图片会在发送前被拦截；写入 `modelSettings.<id>.images = false`。
 - **默认推理**：模型支持 `high` 时默认选 `high`（没配过就按 high 生效）；可选 `跟随模型默认`（存 `auto`，用上游默认）或该模型支持的档位之一（`low/high/max` 等）；
   未显式指定 effort 的请求会自动带上这个档位；写入 `modelSettings.<id>.defaultReasoningEffort`。
 - 每次修改都写回设置文件，并广播 `llm/adapters-updated` 让打开的模型选择器刷新目录，不需要刷新页面。
 - 支持图片的模型按 DSH 标准预算（20 MiB 请求体 / 4 MiB 像素 / 1 MiB 单图）发送图片；修复此前因 profile 缺少图片预算而报 `Image request width must be a positive integer.` 的问题。
 - 模型调用错误统一中文化（凭据失效、额度不足、限流、超时、网络失败、上下文超限、图片尺寸无效等），设置页与对话里的报错都显示中文。
+
+## 网页会话调用（默认，消耗光子）
+
+`webSession` 默认开启：不再向 API Key 网关发模型请求，而是用网页登录 token 走官方网页 Agent 会话，按账号光子扣费。
+
+- 发起：`POST https://sb-cloud.bohrium.com/api/v1/chat`
+  - Header：`Authorization: Bearer <网页登录 token>`、`Idempotency-Key: <sessionId>`
+  - Body：`{ sessionId, agentId: "default", text, modelSelectionOptionId, reasoningEffort? }`
+- 接收：`GET /api/v1/chat/stream?workflowId=<id>`（`Accept: text/event-stream`）
+  - 把 `reasoning-delta` / `text-delta` 转成 DSH 的 reasoning / text 块；
+  - 从 `span-end` 汇总 token 用量（缺失时回退读 `GET /api/v1/workflows/{id}/tasks`）；
+  - `done` 事件结束回复，失败/取消/过期映射为中文错误或 aborted。
+- 模型目录：直接读官方模型目录 `GET /api/v1/models?tag=shrimp-brain-v2` 的 7 个可见对话模型
+  （DeepSeek V4.1 Flash 1214、DeepSeek V4 Pro、Kimi K3、Kimi K3.1 Pro、GLM-5.3-Flash、GLM-5.4、Qwen4-Max），
+  不再依赖 API Key 网关列模型。模型 id 保持原有映射（`dsflash-high` → `deepseek-v4.1-flash-1214` 等）。
+- 账号池：每次调用使用当前账号的网页 token；在产生任何可见输出前失败（401/403、额度不足、网络错误等）时
+  自动换池中下一个账号重试，已输出后不再换号。
+- 限制：网页会话当前只接纯文本；图片输入不暴露（模型 input 固定为 `["text"]`），
+  DSH 工具（文件编辑、终端等）也不会传给网页 Agent——网页 Agent 使用的是它自己的系统提示、技能和服务端工具。
+  每次 DSH 模型请求会新建一个官方会话，并把 DSH 的历史消息拼成 `text` 发送。
+- 设置 `webSession: false` 可回到旧的 API Key 网关模式（`open.bohrium.com/openapi/model-gateway/v1`，OpenAI Chat Completions）。
 
 ## 模型选择器旁的余额读数
 
@@ -76,7 +97,7 @@
   用当前账号的 Bearer token 请求，缓存 10 分钟），和官方 App 的「消耗速度」一致：
   DeepSeek V4.1 Flash 1214 为 0.11x、DeepSeek V4 Pro 为 0.5x、GLM-5.3-Flash 为 0.27x、
   GLM-5.4 为 2.48x、Qwen4-Max 为 1.26x、Kimi K3 / Kimi K3.1 Pro 为 2.0x。
-- 官方目录里没有的模型（如 DeepSeek V4.1 Flash 1017、Step-5 等）不显示倍率；
+- 网页会话模式的模型目录就是官方目录里的 7 个可见模型；DeepSeek V4.1 Flash 1017、Step-5 等不在官方目录里的模型不再列出；
   插件**不再**用门户价格自行折算倍率，避免和官方数字对不上。
 - 官方目录 id 与门户 id 不同时按别名/名称映射：`dsflash-high` → `deepseek-v4.1-flash-1214`、
   `dspro-high` → `deepseek-v4-pro-0813`、`glm-5.3f` → `glm-5.3-flash`；其余按 id 或显示名匹配。
@@ -95,11 +116,13 @@
   按玻尔Bohrium 门户模型价目（`GET /portal-api/models`，元 / 百万 token；支持
   `min_input_tokens` / `max_input_tokens` 分段档位）分别计算未缓存输入、缓存读、缓存写和输出，
   再按 1 元 = 100 光子折算。与门户「调用明细」的 `amount` 对齐（amount × 100 = 光子）。
+- 网页会话模式：token 用量取自官方 SSE 的 `span-end` 事件（缺失时回退 `GET /api/v1/workflows/{id}/tasks`），
+  `inputTokens` 是含缓存的总输入，先减去 `cacheReadTokens` / `cacheWriteTokens` 得到未缓存输入，再按同一价目公式折算光子。
 - 同一次回复里的多个模型步骤会按 turn 汇总；请求中断或拿不到价格时，该轮不显示或标注
   「本轮已报」，不会猜测数字。旧会话里没有该字段的回复不会补显示。
 - 价目表缓存 10 分钟；价格请求失败不影响模型调用，只是不显示本轮光子。
 
-## 换 Key 与拉模型
+## 换 Key 与拉模型（仅 `webSession: false` 的 API Key 网关回退）
 
 - 门户 `https://coding-plan.dp.tech/portal-api/`（`X-Bohrium-Token`）：
   - `GET overview` → 账户/套餐
@@ -112,12 +135,12 @@
 ## 宿主路由与页面
 
 ```
-GET  /plugins/dsh-content-Bohrium/status          状态（脱敏：账号池、Key 元数据、模型、设置）
+GET  /plugins/dsh-content-Bohrium/status          状态（脱敏：账号池、传输模式、模型、设置）
 GET  /plugins/dsh-content-Bohrium/balance         模型选择器旁的玻尔光子余额读数（轻量接口）
 GET  /plugins/dsh-content-Bohrium/balance/accounts 账号池每个账号的光子余额（弹出面板）
 POST /plugins/dsh-content-Bohrium/balance/accounts 强制刷新账号池余额
 GET  /plugins/dsh-content-Bohrium/models/meta      模型倍率与上游标签元数据
-POST /plugins/dsh-content-Bohrium/refresh         重新 reveal Key + 拉模型
+POST /plugins/dsh-content-Bohrium/refresh         重新拉模型（网页会话模式刷新官方模型目录）
 GET  /plugins/dsh-content-Bohrium/login           网页登录页（内嵌 platform.bohrium.com）
 POST /plugins/dsh-content-Bohrium/login           { token } 校验并加入账号池
 POST /plugins/dsh-content-Bohrium/login/desktop   使用本机 SciX 桌面端登录
@@ -167,7 +190,8 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
     # apiKey: cpa_xxx              # 直接给网关 Key，跳过门户 reveal
     # portalToken: eyJ...           # 直接给玻尔Bohrium 平台 token
     # keyId: 0123456789abcdef0123456789abcdef
-    # brainCloudUrl: https://sb-cloud.bohrium.com   # 官方模型目录（倍率来源）
+    # brainCloudUrl: https://sb-cloud.bohrium.com   # 官方网页会话 origin（模型目录/SSE）
+    webSession: true                # true=网页会话（消耗光子）；false=API Key 网关
     preferPlanKey: false
     refreshIntervalMinutes: 30
     advertiseReasoning: true
@@ -183,6 +207,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **0.9.0**：默认改用玻尔Bohrium 网页会话（`www.bohrium.com` 网页登录 token → `sb-cloud` 的 `/api/v1/chat` + `/api/v1/chat/stream`）调用模型并消耗账号光子；模型目录改为官方目录里的 7 个网页会话模型；API Key 网关改为 `webSession: false` 回退。网页会话模式暂不支持图片输入与 DSH 工具调用。
 - **0.8.3**：模型选择器的倍率改用玻尔Bohrium 官方模型目录的 `usageMultiplier`（DeepSeek V4.1 Flash 1214 = 0.11x 等），修复与官方数字对不上的问题；官方目录没有的模型不显示倍率；官方 `badge` 显示为标签。
 - **0.8.2**：修复插件更新/热更新后模型选择器里「玻尔Bohrium」分组消失、「请选择模型」的问题（模型目录加载完成后主动广播 `llm/adapters-updated`）。
 - **0.8.1**：插件显示名改为「玻尔Bohrium」（设置导航、模型选择器分组、面板标题），描述开头加「玻尔Bohrium」；旧账号标签同步迁移。
@@ -196,6 +221,8 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 
 ## 排障
 
-- 模型列表为空 / 未登录：在面板扫码登录，或确保 SciX 桌面端已登录；也可配 `apiKey`。
+- 模型列表为空 / 未登录：在面板扫码登录，或确保 SciX 桌面端已登录；`webSession: false` 时也可配 `apiKey`。
+- 网页会话报未授权 / 光子不足：重新网页登录；确认该账号有光子。会话报「暂不支持图片输入」时请关闭图片或使用纯文本模型。
+- 网页会话调用失败时会显示中文错误；账号池开启自动换号时，未产生任何输出前失败会自动换下一个账号重试。
 - 登录有效期显示「已过期」：删除该账号重新扫码，或点「刷新状态」后切换其他账号。
 - 计费：按量 Key 按创建时的 `payment_method` 扣费（光子优先或余额优先，面板会显示当前账号的扣费方式）。
