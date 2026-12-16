@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 — 2026-12-16
+
+- 网页会话支持图片输入：
+  - 网页模型目录的 `input` 改为按官方目录开放（`item.input`）：DeepSeek V4.1 Flash 1214 / V4 Pro 仍为纯文本；Kimi K3、Kimi K3.1 Pro、GLM-5.3-Flash、GLM-5.4、Qwen4-Max 支持图片。设置页/模型选择器同步显示图片开关或「不支持图片」。
+  - DSH 的 `image` 块通过 `ctx.attachments.readImageRequest`（与 pi-ai 相同的像素/字节预算）读取，上传到官方会话文件区：
+    `POST /api/v1/sessions/{sessionId}/files`（JSON metadata）→ `PUT .../files/{id}/content`（原始字节）；
+    聊天请求带 `fileIds` 和 `fileAttachments`（`kind:"sandbox"`、`fileCategory:"image"`、`data.path`、`sourceId`）。
+  - 上传文件按官方会话缓存，同一会话重复引用复用路径；文件名重名时官方服务端自动追加 `(1)`。
+  - 图片请求的「直接回答」指令改为允许官方 Agent 读取随附图片文件（否则它会因为禁止读文件而看不到图）；纯文本请求保持禁工具指令。
+  - 图片会先由官方 Agent 用 `Read` 工具读取，所以带图首轮显著慢于纯文本；实测（GLM-5.3-Flash）：带图首轮约 15 秒、19.8K token、1.06 光子；纯文本追问约 3.5 秒、10K token、0.24 光子。
+- README、设置页文案与排障说明更新。
+
 ## 0.10.0 — 2026-12-16
 
 - 网页会话提速：

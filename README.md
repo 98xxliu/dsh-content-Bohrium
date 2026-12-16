@@ -38,8 +38,9 @@
 
 - **启用勾选**：取消勾选后从 provider 的 `listModels` 移除（模型选择器立即刷新、不再可选），
   直接调用也被 adapter 拒绝；写入 `disabledModelIds`。
-- **图片输入**（仅声明支持图片的模型；`webSession: true` 网页会话模式目前不提供图片输入，模型 input 固定为 `["text"]`）：
+- **图片输入**（仅声明支持图片的模型；网页会话模式的图片能力直接取官方模型目录的 `input`）：
   取消勾选把该模型 `input` 收窄为 `["text"]`，图片会在发送前被拦截；写入 `modelSettings.<id>.images = false`。
+  当前官方目录里 DeepSeek V4.1 Flash 1214 / V4 Pro 是纯文本；Kimi K3、Kimi K3.1 Pro、GLM-5.3-Flash、GLM-5.4、Qwen4-Max 支持图片。
 - **默认推理**：模型支持 `low` 时默认选 `low`（没配过就按 low 生效，网页会话更快）；可选 `跟随模型默认`（存 `auto`，用上游默认）或该模型支持的档位之一（`low/high/max` 等）；
   未显式指定 effort 的请求会自动带上这个档位；写入 `modelSettings.<id>.defaultReasoningEffort`。
 - 每次修改都写回设置文件，并广播 `llm/adapters-updated` 让打开的模型选择器刷新目录，不需要刷新页面。
@@ -52,16 +53,26 @@
 
 - 发起：`POST https://sb-cloud.bohrium.com/api/v1/chat`
   - Header：`Authorization: Bearer <网页登录 token>`、`Idempotency-Key: <每次请求随机 UUID>`
-  - Body：`{ sessionId, agentId: "default", text, modelSelectionOptionId, reasoningEffort? }`
+  - Body：`{ sessionId, agentId: "default", text, modelSelectionOptionId, reasoningEffort?, fileIds?, fileAttachments? }`
 - 接收：`GET /api/v1/chat/stream?workflowId=<id>`（`Accept: text/event-stream`）
   - 把 `reasoning-delta` / `text-delta` 转成 DSH 的 reasoning / text 块；
   - 从 `span-end` 汇总 token 用量（缺失时回退读 `GET /api/v1/workflows/{id}/tasks`）；
   - `done` 事件结束回复，失败/取消/过期映射为中文错误或 aborted。
-- 会话复用：同一 DSH 会话按 `options.sessionId` 复用官方网页会话；后续轮次只发新增的用户文本（不再重发 DSH 系统提示和全量历史）。
+- 会话复用：同一 DSH 会话按 `options.sessionId` 复用官方网页会话；后续轮次只发新增的用户文本/图片（不再重发 DSH 系统提示和全量历史）。
   如果 DSH 历史被编辑/回退、发生错误或插件进程重启，就自动回退到新官方会话 + 全量发送。标题生成/上下文压缩（`purpose` 非空）始终使用独立会话。
+- 图片输入（按官方模型能力）：
+  - DSH 的 `image` 块通过附件服务按 pi-ai 同一套尺寸/字节预算读取，依次
+    `POST /api/v1/sessions/{sessionId}/files`（JSON：`id/name/mediaType/sizeBytes/sha256`）→
+    `PUT /api/v1/sessions/{sessionId}/files/{id}/content`（原始图片字节）；
+  - 聊天请求带 `fileIds: ["sandbox:/bohr-workspace/session-files/<sessionId>/<name>"]` 和
+    `fileAttachments: [{ id, filename, kind:"sandbox", fileCategory:"image", data:{ path, sessionId }, path, sourceId }]`；
+  - 上传文件按官方会话缓存，同一会话里重复引用不会重复上传；图片文件名由 DSH 附件名生成，重名时官方服务端自动加 `(1)` 后缀；
+  - 官方网页 Agent 需要先用它自己的 `Read` 工具读取附件图片再回答，所以带图首轮会明显慢于纯文本（实测约 15 秒，图片轮 19.8K token / 1.06 光子，纯文本追问约 3.5 秒 / 0.24 光子）；
+  - DeepSeek V4.1 Flash 1214 / V4 Pro 官方目录为纯文本，不能发图；要发图请选 Kimi K3、Kimi K3.1 Pro、GLM-5.3-Flash、GLM-5.4 或 Qwen4-Max。模型选择器/设置页会按官方 `input` 显示「不支持图片」或图片开关。
 - 提速默认值：
-  - `webSessionDirectAnswer: true`（默认）：在请求前加一段「直接基于你自己的知识回答，不要调用搜索/代码/文件或其他工具」的指令，
-    避免官方网页 Agent 自己跑搜索/工具造成几十秒的长尾；关闭后允许网页 Agent 使用它的服务端工具。
+  - `webSessionDirectAnswer: true`（默认）：纯文本请求前加「直接基于你自己的知识回答，不要调用搜索/代码/文件或其他工具」的指令；
+    带图请求改用「请基于随附图片回答；允许读取随附图片文件，但不要调用搜索、代码或其他工具」的指令（否则网页 Agent 会因禁止读文件而看不到图）。
+    这两种指令都是为了避开官方网页 Agent 自己跑搜索/工具造成几十秒的长尾；关闭后允许网页 Agent 使用它自己的服务端工具。
   - 默认推理强度为 `low`（逐模型设置里仍可改成 `high`/`max`/`auto`），短回复一般从 high 的 8 秒左右降到 3 秒左右。
   - 标题生成/压缩等辅助调用也走同一传输，但不复用对话会话。
 - 模型目录：直接读官方模型目录 `GET /api/v1/models?tag=shrimp-brain-v2` 的 7 个可见对话模型
@@ -69,8 +80,8 @@
   不再依赖 API Key 网关列模型。模型 id 保持原有映射（`dsflash-high` → `deepseek-v4.1-flash-1214` 等）。
 - 账号池：每次调用使用当前账号的网页 token；在产生任何可见输出前失败（401/403、额度不足、网络错误等）时
   自动换池中下一个账号重试，已输出后不再换号。
-- 限制：网页会话当前只接纯文本；图片输入不暴露（模型 input 固定为 `["text"]`），
-  DSH 工具（文件编辑、终端等）也不会传给网页 Agent——网页 Agent 使用的是它自己的系统提示、技能和服务端工具。
+- 限制：图片输入按官方模型能力开放（DeepSeek V4.1 Flash 1214 / V4 Pro 官方目录为纯文本）；
+  DSH 工具（文件编辑、终端等）不会传给网页 Agent——网页 Agent 使用的是它自己的系统提示、技能和服务端工具。
 - 设置 `webSession: false` 可回到旧的 API Key 网关模式（`open.bohrium.com/openapi/model-gateway/v1`，OpenAI Chat Completions）。
 
 ## 模型选择器旁的余额读数
@@ -214,6 +225,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)。
 
+- **0.11.0**：网页会话支持图片输入：按官方模型 `input` 开放 Kimi K3 / K3.1 Pro、GLM-5.3-Flash / 5.4、Qwen4-Max 的图片能力；通过 `/api/v1/sessions/{id}/files` + `/content` 上传，聊天请求带 `fileIds` / `fileAttachments`。图片请求改用允许读取附件的指令；DeepSeek V4.1 Flash 1214 / V4 Pro 官方目录仍为纯文本。实测带图首轮约 15 秒 / 1.06 光子，纯文本追问约 3.5 秒 / 0.24 光子。
 - **0.10.0**：网页会话提速：同一 DSH 会话复用官方网页会话、后续只发新增用户文本；默认低推理（low）；默认加「直接回答、不调用工具」指令，避免网页 Agent 自己跑搜索/工具；修复复用时的 `Idempotency-Key` 冲突。实测短回复约 2.5–4 秒，400 字短文约 3.8 秒。
 - **0.9.0**：默认改用玻尔Bohrium 网页会话（`www.bohrium.com` 网页登录 token → `sb-cloud` 的 `/api/v1/chat` + `/api/v1/chat/stream`）调用模型并消耗账号光子；模型目录改为官方目录里的 7 个网页会话模型；API Key 网关改为 `webSession: false` 回退。网页会话模式暂不支持图片输入与 DSH 工具调用。
 - **0.8.3**：模型选择器的倍率改用玻尔Bohrium 官方模型目录的 `usageMultiplier`（DeepSeek V4.1 Flash 1214 = 0.11x 等），修复与官方数字对不上的问题；官方目录没有的模型不显示倍率；官方 `badge` 显示为标签。
@@ -230,7 +242,7 @@ dsh plugin --profile web add github:98xxliu/dsh-content-Bohrium
 ## 排障
 
 - 模型列表为空 / 未登录：在面板扫码登录，或确保 SciX 桌面端已登录；`webSession: false` 时也可配 `apiKey`。
-- 网页会话报未授权 / 光子不足：重新网页登录；确认该账号有光子。会话报「暂不支持图片输入」时请关闭图片或使用纯文本模型。
+- 网页会话报未授权 / 光子不足：重新网页登录；确认该账号有光子。发图报「不支持图片输入」时，换用 Kimi K3、Kimi K3.1 Pro、GLM-5.3-Flash、GLM-5.4 或 Qwen4-Max；DeepSeek V4.1 Flash 1214 / V4 Pro 官方目录为纯文本。图片上传失败时看错误里的 HTTP 状态和官方返回文本（会原样截取前 200 字）。
 - 网页会话调用失败时会显示中文错误；账号池开启自动换号时，未产生任何输出前失败会自动换下一个账号重试。
 - 觉得慢：先看模型选择器上的推理档位，`high` 会明显慢于 `low`；默认已是 `low`。不要关闭 `webSessionDirectAnswer`，否则网页 Agent 可能自行调用搜索/工具，长尾会到几十秒。同一 DSH 会话会复用官方会话，重启 DSH 后的第一轮需要重新建会话。
 - 登录有效期显示「已过期」：删除该账号重新扫码，或点「刷新状态」后切换其他账号。
